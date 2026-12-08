@@ -102,21 +102,29 @@ function LeashCard({ userId, deps }: { userId: string; deps: ProfileDeps }) {
 	return row
 }
 
-/** Card with an error guard: a failure drops the card, the profile still opens. */
-class Guard extends React.Component<
-	{ children: React.ReactNode; report(error: unknown): void },
-	{ failed: boolean }
-> {
-	state = { failed: false }
-	static getDerivedStateFromError() {
-		return { failed: true }
+type GuardProps = { children: React.ReactNode; report(error: unknown): void }
+
+/** Built on first render: React binds late, so no top-level `extends React.Component`. */
+let guardClass: React.ComponentType<GuardProps> | undefined
+function getGuard(): React.ComponentType<GuardProps> {
+	if (!guardClass) {
+		guardClass = class Guard extends React.Component<
+			GuardProps,
+			{ failed: boolean }
+		> {
+			state = { failed: false }
+			static getDerivedStateFromError() {
+				return { failed: true }
+			}
+			componentDidCatch(error: unknown) {
+				this.props.report(error)
+			}
+			render() {
+				return this.state.failed ? null : this.props.children
+			}
+		}
 	}
-	componentDidCatch(error: unknown) {
-		this.props.report(error)
-	}
-	render() {
-		return this.state.failed ? null : this.props.children
-	}
+	return guardClass
 }
 
 /** Adds a "Leash Yourself" card after the connections card of user profiles. */
@@ -142,6 +150,7 @@ export default function patchProfile(deps: ProfileDeps): () => void {
 					const userId = props?.userId
 					if (typeof userId !== 'string') return ret
 
+					const Guard = getGuard()
 					const card = (
 						<Guard report={deps.reportError}>
 							<LeashCard userId={userId} deps={deps} />

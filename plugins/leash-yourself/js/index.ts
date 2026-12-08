@@ -389,4 +389,5 @@ export default plugin<{ jsonStorage: Settings }>({
 			},
 		)
 	},
+	SettingsComponent,
 })

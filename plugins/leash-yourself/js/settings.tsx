@@ -6,8 +6,6 @@ import type { PluginSettingsComponent } from '@valenced/plugins/types'
 import type { ComponentProps } from 'react'
 import type { Settings } from './shared'
 
-const { TableRow, TableRowGroup, TableSwitchRow } = Design
-
 type SettingsComponentProps = ComponentProps<
 	PluginSettingsComponent<{ jsonStorage: Settings }>
 >
@@ -17,6 +15,8 @@ type UserStore = { getUser(id: string): { username?: string } | undefined }
 export default function SettingsComponent({
 	api: { jsonStorage: storage },
 }: SettingsComponentProps) {
+	// Read lazily: Design cannot be touched while the script loads.
+	const { TableRow, TableRowGroup, TableSwitchRow } = Design
 	const settings = { ...DefaultSettings, ...(storage.use() ?? {}) }
 	const handlerId = settings.handlerUserId
 	const handlerName = handlerId
