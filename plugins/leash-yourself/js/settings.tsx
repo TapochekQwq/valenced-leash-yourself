@@ -74,6 +74,12 @@ export default function SettingsComponent({
 					value={settings.waitForSpace}
 					onValueChange={waitForSpace => storage.set({ waitForSpace })}
 				/>
+				<TableSwitchRow
+					label="Mute on join"
+					subLabel="Mute your microphone when you join your handler"
+					value={settings.muteOnJoin}
+					onValueChange={muteOnJoin => storage.set({ muteOnJoin })}
+				/>
 			</TableRowGroup>
 		</Page>
 	)

@@ -20,6 +20,7 @@ const MOVE_MEMBERS = BigInt(1) << BigInt(24)
 type Channel = { id: string; type: number; userLimit?: number }
 type VoiceState = {
 	userId: string
+	selfMute?: boolean
 	channelId?: string | null
 	oldChannelId?: string | null
 }
@@ -78,11 +79,17 @@ type VoiceStateStore = {
 	getVoiceStateForUser(userId: string): VoiceState | undefined
 	getVoiceStatesForChannel(channelId: string): Record<string, VoiceState>
 }
+type MuteActions = {
+	toggleSelfMute?: (...args: unknown[]) => void
+	setSelfMute?: (...args: unknown[]) => void
+}
+type MediaEngineStore = { isSelfMute?: () => boolean }
 type SelectedChannelStore = { getVoiceChannelId(): string | null }
 
 let messages: MessagesModule | undefined
 let voiceActions: VoiceActions | undefined
 let channelUtils: ChannelUtils | undefined
+let muteActions: MuteActions | undefined
 let readSettings: () => Settings = () => DefaultSettings
 let writeSettings: (value: Partial<Settings>) => Promise<void> = async () => {}
 
@@ -124,6 +131,30 @@ function isFull(channel: Channel) {
 	return memberCount(channel.id) >= limit
 }
 
+function isSelfMuted(): boolean {
+	try {
+		const engine = Stores.MediaEngineStore as unknown as MediaEngineStore
+		if (typeof engine?.isSelfMute === 'function') return engine.isSelfMute()
+	} catch {}
+	return Boolean(
+		voiceStates().getVoiceStateForUser(users().getCurrentUser().id)?.selfMute,
+	)
+}
+
+/** Mutes the microphone if it is on. */
+function muteSelf() {
+	if (!muteActions || isSelfMuted()) return
+	if (muteActions.setSelfMute) muteActions.setSelfMute(true)
+	else muteActions.toggleSelfMute?.()
+}
+
+/** Mutes right away, and again if joining switched the microphone back on. */
+function muteAfterJoin() {
+	if (!readSettings().muteOnJoin) return
+	muteSelf()
+	setTimeout(muteSelf, 1500)
+}
+
 /** Moves to the handler's channel, or reacts to the handler leaving. */
 function pull(target?: string | null, manual = false) {
 	const { handlerUserId, leashReleaseOnLeave } = readSettings()
@@ -152,6 +183,7 @@ function pull(target?: string | null, manual = false) {
 		}
 
 		voiceActions?.selectVoiceChannel(channelId)
+		muteAfterJoin()
 		toast('Your handler pulled you into their voice channel', 'success')
 		return
 	}
@@ -364,6 +396,9 @@ export default plugin<{ jsonStorage: Settings }>({
 			getModules(withProps('selectVoiceChannel'), exports => {
 				voiceActions = exports as VoiceActions
 			}),
+			getModules(withProps('toggleSelfMute'), exports => {
+				muteActions = exports as MuteActions
+			}),
 			getModules(withProps('isChannelFull'), exports => {
 				channelUtils = exports as ChannelUtils
 			}),
@@ -383,7 +418,7 @@ export default plugin<{ jsonStorage: Settings }>({
 				},
 			),
 			() => {
-				messages = voiceActions = channelUtils = undefined
+				messages = voiceActions = channelUtils = muteActions = undefined
 				readSettings = () => DefaultSettings
 				writeSettings = async () => {}
 			},

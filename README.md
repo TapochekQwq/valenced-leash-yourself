@@ -21,6 +21,7 @@ Open the plugin settings in Valenced.
 - Only manual trigger: move only with `/leash-pull`.
 - Disconnect when handler leaves.
 - Pull back: return to the handler if you are moved away.
+- Mute on join: mute your microphone when you join your handler.
 - Wait for space: join when the handler's full channel gets a free slot.
 
 ## Build

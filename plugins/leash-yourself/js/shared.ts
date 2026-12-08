@@ -5,6 +5,7 @@ export interface Settings {
 	leashReleaseOnLeave: boolean
 	autoPullBack: boolean
 	waitForSpace: boolean
+	muteOnJoin: boolean
 }
 
 export const DefaultSettings: Settings = {
@@ -14,4 +15,5 @@ export const DefaultSettings: Settings = {
 	leashReleaseOnLeave: false,
 	autoPullBack: false,
 	waitForSpace: true,
+	muteOnJoin: false,
 }
