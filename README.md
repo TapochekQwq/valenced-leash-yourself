@@ -3,6 +3,10 @@
 Leash yourself to another user and get pulled into their voice channel.
 Port of the Vencord plugin Leash Yourself by Mr_PanoZzz.
 
+## Profile
+
+Open a user profile and tap the Leash Yourself card to leash or unleash.
+
 ## Commands
 
 - `/leash user:<user>` leashes you to a user. Run it again with the same user to unleash.

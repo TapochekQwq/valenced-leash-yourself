@@ -3,6 +3,7 @@ import { onFluxEventDispatched, Stores } from '@valenced/discord/flux'
 import { getModules } from '@valenced/modules/finders'
 import { withProps } from '@valenced/modules/finders/filters'
 import { instead } from '@valenced/patcher'
+import patchProfile from './profile'
 import SettingsComponent from './settings'
 import { DefaultSettings } from './shared'
 import type { Settings } from './shared'
@@ -337,6 +338,21 @@ export default plugin<{ jsonStorage: Settings }>({
 	start({ cleanup, jsonStorage, plugin: self }) {
 		readSettings = () => ({ ...DefaultSettings, ...jsonStorage.cache })
 		writeSettings = value => jsonStorage.set(value)
+
+		// The profile hook cannot be verified on modules Discord already rendered.
+		if (self.startedLate) self.requireReload()
+		else
+			cleanup(
+				patchProfile({
+					getHandler: () => readSettings().handlerUserId,
+					toggle: async userId => {
+						if (readSettings().handlerUserId === userId)
+							await writeSettings({ handlerUserId: '' })
+						else await leash(userId)
+					},
+					reportError: e => self.reportError(e),
+				}),
+			)
 
 		cleanup(
 			getModules(withProps('getBuiltInCommands'), exports => {
